@@ -1,19 +1,10 @@
-import sqlite3
+from models import engine, Inventory, User
+from sqlmodel import SQLModel, Session, select
 
-connection = sqlite3.connect("inventory.db")
-cursor = connection.cursor()
+# Create all tables
+SQLModel.metadata.create_all(engine)
 
-cursor.execute("""
-    CREATE TABLE IF NOT EXISTS inventory (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        product_name TEXT NOT NULL,
-        category TEXT NOT NULL,
-        quantity INTEGER NOT NULL,
-        price REAL NOT NULL,
-        supplier TEXT
-    )
-""")
-
+# Insert sample inventory data
 sample_data = [
     ("Basketball", "Balls", 45, 29.99, "SportsCo"),
     ("Soccer Ball", "Balls", 60, 24.99, "KickGear"),
@@ -27,20 +18,27 @@ sample_data = [
     ("Jump Rope", "Fitness", 90, 9.99, "FitSupply"),
 ]
 
-cursor.executemany("""
-    INSERT INTO inventory (product_name, category, quantity, price, supplier)
-    VALUES (?, ?, ?, ?, ?)
-""", sample_data)
-
-connection.commit()
+with Session(engine) as session:
+    for item in sample_data:
+        inventory_item = Inventory(
+            product_name=item[0],
+            category=item[1],
+            quantity=item[2],
+            price=item[3],
+            supplier=item[4]
+        )
+        session.add(inventory_item)
+    session.commit()
 
 # Verify the data
-cursor.execute("SELECT * FROM inventory")
-rows = cursor.fetchall()
+with Session(engine) as session:
+    statement = select(Inventory)
+    results = session.exec(statement)
+    rows = results.all()
 
 print(f"{'ID':<5} {'Product':<20} {'Category':<15} {'Qty':<6} {'Price':<10} {'Supplier'}")
 print("-" * 70)
 for row in rows:
-    print(f"{row[0]:<5} {row[1]:<20} {row[2]:<15} {row[3]:<6} ${row[4]:<9.2f} {row[5]}")
+    print(f"{row.id:<5} {row.product_name:<20} {row.category:<15} {row.quantity:<6} ${row.price:<9.2f} {row.supplier}")
 
-connection.close()
+print("Database tables created and sample data inserted successfully.")

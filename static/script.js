@@ -138,14 +138,29 @@ recordForm.addEventListener("submit", async function (e) {
     };
     const id = formId.value;
 
-    if (id) {
-        // TODO: PUT /inventory/{id} endpoint
-        alert("Update endpoint not yet implemented.");
-    } else {
-        // TODO: POST /inventory endpoint
-        alert("Create endpoint not yet implemented.");
+    try {
+        if (id) {
+            // PUT /inventory/{id} endpoint
+            const res = await fetch("/inventory/" + id, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(record)
+            });
+            if (!res.ok) throw new Error("Failed to update record");
+        } else {
+            // POST /inventory endpoint
+            const res = await fetch("/inventory", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(record)
+            });
+            if (!res.ok) throw new Error("Failed to create record");
+        }
+        closeModal();
+        loadInventory();
+    } catch (err) {
+        alert("Error saving record: " + err.message);
     }
-    closeModal();
 });
 
 document.getElementById("delete-close").addEventListener("click", closeDeleteModal);
